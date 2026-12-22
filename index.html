@@ -43,11 +43,11 @@ button:disabled{opacity:.6;cursor:wait}
   <form id="form">
     <div class="field">
       <label for="name">Full name</label>
-      <input id="name" autocomplete="name" required maxlength="80">
+      <input id="name" autocomplete="name" required minlength="3" maxlength="120">
     </div>
     <div class="field">
       <label for="phone">Phone number</label>
-      <input id="phone" type="tel" autocomplete="tel" required pattern="[0-9+ ()\-]{7,20}" placeholder="0803 000 0000">
+      <input id="phone" type="tel" autocomplete="tel" required pattern="[0-9+ ()\-]{8,25}" placeholder="0803 000 0000">
     </div>
     <fieldset>
       <legend>Will you attend?</legend>
@@ -59,10 +59,6 @@ button:disabled{opacity:.6;cursor:wait}
     <div class="field" id="guestBox">
       <label for="guests">Number of people, including you</label>
       <select id="guests"><option>1</option><option>2</option><option>3</option><option>4</option></select>
-    </div>
-    <div class="field">
-      <label for="note">Message for the couple (optional)</label>
-      <textarea id="note" rows="2" maxlength="300"></textarea>
     </div>
     <button id="btn">Send RSVP</button>
     <p id="msg" role="alert"></p>
@@ -93,14 +89,12 @@ form.addEventListener("submit",async e=>{
   $("btn").disabled=true;
   $("btn").textContent="Sending…";
 
-  // These names must match your submit_rsvp function's parameters
   const payload={
-    p_slug:EVENT_SLUG,
+    p_event:EVENT_SLUG,
     p_name:$("name").value.trim(),
     p_phone:$("phone").value.trim(),
-    p_attending:yes,
-    p_guests:yes?Number($("guests").value):0,
-    p_message:$("note").value.trim()
+    p_status:yes?"attending":"declining",
+    p_plus:yes?Number($("guests").value)-1:0
   };
 
   try{
@@ -112,13 +106,13 @@ form.addEventListener("submit",async e=>{
     const data=await res.json().catch(()=>null);
     if(!res.ok||data===false||data?.ok===false||data?.error){
       console.error("submit_rsvp failed",res.status,data);
-      throw new Error();
+      throw new Error(data?.message||data?.error||"Server replied "+res.status);
     }
     form.hidden=true;
     $("doneTitle").textContent=yes?"See you there!":"You’ll be missed";
     $("done").hidden=false;
-  }catch{
-    $("msg").textContent="Your RSVP didn’t send. Check your connection and try again.";
+  }catch(err){
+    $("msg").textContent=err.message;
     $("btn").disabled=false;
     $("btn").textContent="Send RSVP";
   }
